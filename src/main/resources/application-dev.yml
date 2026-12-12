@@ -1,0 +1,13 @@
+# Profil de développement : mvn spring-boot:run -Dspring-boot.run.profiles=dev
+app:
+  jwt:
+    # Clé Base64 réservée au développement local : ne jamais l'utiliser ailleurs
+    secret: ZGV2LW9ubHktc2VjcmV0LWNoYW5nZS1tZS1pbi1wcm9kdWN0aW9uLTAxMjM0NTY3ODk=
+  admin:
+    password: Admin@12345
+  cors:
+    allowed-origins: http://localhost:3000,http://localhost:4200,http://localhost:8100,capacitor://localhost,http://localhost
+
+logging:
+  level:
+    cd.immo.api: DEBUG

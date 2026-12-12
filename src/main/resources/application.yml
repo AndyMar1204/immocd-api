@@ -1,0 +1,76 @@
+server:
+  port: ${PORT:5000}
+
+spring:
+  config:
+    import: optional:file:.env[.properties]
+  application:
+    name: immo-cd-api
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:immo_cd}?useUnicode=true&characterEncoding=UTF-8&serverTimezone=UTC&allowPublicKeyRetrieval=true&useSSL=false&createDatabaseIfNotExist=true
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 2
+      idle-timeout: 30000
+      max-lifetime: 1800000
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    open-in-view: false
+    show-sql: true
+    hibernate:
+      # En production, préférer "validate" + migrations Flyway/Liquibase
+      ddl-auto: ${DDL_AUTO:update}
+
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+        format_sql: true
+        # Charge les collections (photos des annonces) par lots : évite une requête par annonce dans les listes
+        default_batch_fetch_size: 50
+    database-platform: org.hibernate.dialect.MySQL8Dialect
+  servlet:
+    multipart:
+      # Les photos de téléphone dépassent souvent 3 Mo : elles sont redimensionnées côté serveur.
+      max-file-size: 8MB
+      max-request-size: 40MB
+  data:
+    web:
+      pageable:
+        default-page-size: 20
+        max-page-size: 100
+
+app:
+  jwt:
+    # OBLIGATOIRE, sans valeur par défaut : clé Base64 d'au moins 32 octets.
+    # Générer avec : openssl rand -base64 64
+    secret: ${JWT_SECRET:}
+    expiration-ms: ${JWT_EXPIRATION_MS:900000}                    # jeton d'accès : 15 min
+    refresh-expiration-ms: ${JWT_REFRESH_EXPIRATION_MS:2592000000} # refresh token : 30 jours
+    issuer: immo-cd-api
+  cors:
+    # capacitor://localhost (iOS) et http://localhost (Android) : application mobile Capacitor
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,capacitor://localhost,http://localhost}
+  rate-limit:
+    # Tentatives autorisées par fenêtre sur /api/auth/** (par adresse IP et par e-mail pour la connexion)
+    max-attempts: ${RATE_LIMIT_MAX_ATTEMPTS:10}
+    window-seconds: ${RATE_LIMIT_WINDOW_SECONDS:60}
+  upload:
+    dir: ${UPLOAD_DIR:uploads}
+  admin:
+    email: ${ADMIN_EMAIL:admin@immo.cd}
+    password: ${ADMIN_PASSWORD:}     # vide = aucun administrateur initial créé (jamais de valeur par défaut ici)
+    first-name: Admin
+    last-name: Immo CD
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+    display-request-duration: true
+  default-produces-media-type: application/json
