@@ -13,6 +13,7 @@ import lombok.*;
 @AllArgsConstructor
 public class Address {
 
+
     @Column(name = "country", nullable = false, length = 60)
     private String country;
 
