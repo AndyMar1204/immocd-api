@@ -43,6 +43,7 @@ spring:
         max-page-size: 100
 
 app:
+
   jwt:
     # OBLIGATOIRE, sans valeur par défaut : clé Base64 d'au moins 32 octets.
     # Générer avec : openssl rand -base64 64
@@ -64,6 +65,8 @@ app:
     password: ${ADMIN_PASSWORD:}     # vide = aucun administrateur initial créé (jamais de valeur par défaut ici)
     first-name: Admin
     last-name: Immo CD
+  version:
+    v: ${APP_VERSION:0.0.1}
 
 springdoc:
   api-docs:

@@ -17,7 +17,7 @@ import java.util.List;
 @Validated
 @ConfigurationProperties(prefix = "app")
 public record AppProperties(@Valid @NotNull Jwt jwt, Cors cors, Upload upload, Admin admin,
-                            @Valid RateLimit rateLimit) {
+                            @Valid RateLimit rateLimit, AppVersion version){
 
     /**
      * @param secret              clé HMAC encodée en Base64 (32 octets minimum une fois décodée), sans valeur par défaut
@@ -48,4 +48,6 @@ public record AppProperties(@Valid @NotNull Jwt jwt, Cors cors, Upload upload, A
     public RateLimit rateLimitOrDefault() {
         return rateLimit != null ? rateLimit : new RateLimit(10, 60);
     }
+
+    public record AppVersion(String v){}
 }

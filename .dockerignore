@@ -1,0 +1,33 @@
+
+# Git
+.git
+.gitignore
+
+# Maven
+target/
+.mvn/wrapper/maven-wrapper.jar
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Environnement
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+logs/
+
+# Uploads
+uploads/
+
+# Documentation
+README.md
+docs/
+
+# OS
+.DS_Store
+Thumbs.db

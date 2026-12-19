@@ -4,3 +4,6 @@ uploads/
 *.iml
 .vscode/
 .env
+
+# Uploads
+uploads/
