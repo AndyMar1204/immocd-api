@@ -17,7 +17,7 @@ class JwtServiceTest {
 
     private JwtService newService(String secret, long expirationMs) {
         AppProperties props = new AppProperties(
-                new AppProperties.Jwt(secret, expirationMs, 60_000, "test-issuer"), null, null, null, null);
+                new AppProperties.Jwt(secret, expirationMs, 60_000, "test-issuer"), null, null, null, null, null);
         JwtService service = new JwtService(props);
         service.init();
         return service;

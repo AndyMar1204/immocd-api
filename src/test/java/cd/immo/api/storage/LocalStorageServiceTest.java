@@ -15,7 +15,8 @@ class LocalStorageServiceTest {
     Path root;
 
     private LocalStorageService service() {
-        return new LocalStorageService(new AppProperties(null, null, new AppProperties.Upload(root.toString()), null, null));
+        return new LocalStorageService(
+                new AppProperties(null, null, new AppProperties.Upload(root.toString()), null, null, null));
     }
 
     @Test
