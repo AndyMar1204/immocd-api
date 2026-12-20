@@ -17,8 +17,11 @@
         <springdoc.version>2.8.13</springdoc.version>
         <thumbnailator.version>0.4.20</thumbnailator.version>
         <twelvemonkeys.version>3.12.0</twelvemonkeys.version>
+        <!-- Cloudflare -->
+        <aws-sdk.version>2.31.0</aws-sdk.version>
     </properties>
     <dependencies>
+
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
@@ -62,6 +65,18 @@
             <artifactId>jjwt-jackson</artifactId>
             <version>${jjwt.version}</version>
             <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>s3</artifactId>
+            <version>${aws-sdk.version}</version>
+            <exclusions>
+                <!-- client asynchrone inutile ici : allège le JAR -->
+                <exclusion>
+                    <groupId>software.amazon.awssdk</groupId>
+                    <artifactId>netty-nio-client</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <!--  Swagger / OpenAPI  -->
         <dependency>

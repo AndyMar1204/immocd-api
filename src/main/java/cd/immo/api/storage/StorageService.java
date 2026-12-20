@@ -33,4 +33,15 @@ public interface StorageService {
         }
         return Optional.of(url.substring(URL_PREFIX.length()));
     }
+    /**
+     * Clé correspondant à une URL produite par ce stockage ({@link #url}) ou à une ancienne URL locale
+     * ({@code /files/<clé>}) ; vide si l'URL ne correspond à aucun des deux.
+     */
+    default Optional<String> keyOf(String url) {
+        String prefix = url("");
+        if (url != null && prefix != null && !prefix.equals(URL_PREFIX) && url.startsWith(prefix) && url.length() > prefix.length()) {
+            return Optional.of(url.substring(prefix.length()));
+        }
+        return keyFromUrl(url);
+    }
 }

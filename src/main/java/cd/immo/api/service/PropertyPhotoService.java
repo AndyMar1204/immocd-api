@@ -86,7 +86,7 @@ public class PropertyPhotoService {
     /** Compatibilité : suppression par URL (/files/…) ou par nom de fichier. */
     public PropertyResponse removePhotoByUrl(Long propertyId, User user, String url) {
         Property property = propertyService.findEditable(propertyId, user);
-        String key = StorageService.keyFromUrl(url).orElse(url);
+        String key = storage.keyOf(url).orElse(url);
         PropertyPhoto photo = property.getPhotos().stream()
                 .filter(ph -> matches(ph.getStorageKey(), key) || matches(ph.getThumbnailKey(), key))
                 .findFirst()

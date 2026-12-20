@@ -106,14 +106,14 @@ public class UserService {
         TransactionalFiles.deleteOnRollback(storage, List.of(key));
         String previous = user.getProfilePhotoUrl();
         user.setProfilePhotoUrl(storage.url(key));
-        StorageService.keyFromUrl(previous).ifPresent(k -> TransactionalFiles.deleteAfterCommit(storage, List.of(k)));
+        storage.keyOf(previous).ifPresent(k -> TransactionalFiles.deleteAfterCommit(storage, List.of(k)));
         return mapper.toUserResponse(user);
     }
 
     @Transactional
     public UserResponse deleteProfilePhoto(User principal) {
         User user = findById(principal.getId());
-        StorageService.keyFromUrl(user.getProfilePhotoUrl())
+        storage.keyOf(user.getProfilePhotoUrl())
                 .ifPresent(k -> TransactionalFiles.deleteAfterCommit(storage, List.of(k)));
         user.setProfilePhotoUrl(null);
         return mapper.toUserResponse(user);

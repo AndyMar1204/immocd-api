@@ -3,6 +3,7 @@ package cd.immo.api.storage;
 import cd.immo.api.config.AppProperties;
 import cd.immo.api.exception.FileStorageException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
@@ -15,6 +16,7 @@ import java.util.Optional;
 /** Stockage sur le disque du serveur, dans app.upload.dir. */
 @Service
 @Slf4j
+@ConditionalOnProperty(name = "app.storage.type", havingValue = "local", matchIfMissing = true)
 public class LocalStorageService implements StorageService {
 
     private final Path root;
