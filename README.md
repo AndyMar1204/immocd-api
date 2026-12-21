@@ -51,6 +51,7 @@ cd.immo.api
 | Méthode | Route | Accès |
 |---|---|---|
 | POST | `/api/auth/register`, `/api/auth/login`, `/api/auth/refresh`, `/api/auth/logout` | Public (limité : 429 + `Retry-After`) |
+| GET | `/account/delete` | Public — formulaire de connexion et demande de suppression de compte |
 | GET | `/api/properties`, `/api/properties/{id}` | Public (seules les annonces publiées sont listées) |
 | GET | `/api/properties/me` | Connecté |
 | POST / PUT / PATCH `/{id}/status` / DELETE | `/api/properties[/{id}]` | ADMIN, AGENCY_OWNER, AGENT, PROPERTY_OWNER (propriétaire de l'annonce ou ADMIN) |
@@ -58,7 +59,7 @@ cd.immo.api
 | POST | `/api/properties/{id}/photos` (multipart, champ `files` répétable) | Propriétaire de l'annonce ou ADMIN |
 | DELETE | `/api/properties/{id}/photos/{photoId}` | Propriétaire de l'annonce ou ADMIN |
 | PUT | `/api/properties/{id}/photos/order` (`{"photoIds":[…]}`, la première = couverture) | Propriétaire de l'annonce ou ADMIN |
-| GET / PUT | `/api/users/me` · PUT `/api/users/me/password` (retourne de nouveaux jetons) | Connecté |
+| GET / PUT / DELETE | `/api/users/me` (DELETE : corps `{"currentPassword":"…"}`, réponse 204) · PUT `/api/users/me/password` (retourne de nouveaux jetons) | Connecté (JWT) |
 | GET · GET `/ids` · PUT / DELETE `/{propertyId}` | `/api/me/favorites` | TENANT, BUYER |
 | GET / POST · DELETE `/{id}` · GET `/{id}/results` | `/api/me/saved-searches` | TENANT, BUYER |
 | POST | `/api/properties/{id}/visit-requests` | TENANT (location), BUYER (vente) |
@@ -72,6 +73,7 @@ cd.immo.api
 
 - **Inscription publique** : tous les rôles sauf `ADMIN` (créé par un admin ou via `DataInitializer`), dont `TENANT` (locataire).
 - **Sessions** : jeton d'accès de 15 min + refresh token de 30 jours (stocké haché, renouvelé à chaque usage). Réutiliser un refresh token déjà échangé révoque toutes les sessions du compte. Changer de mot de passe ou désactiver un compte invalide immédiatement tous les jetons.
+- **Suppression de compte** : `DELETE /api/users/me` exige le JWT et le mot de passe actuel ; répond `204` en cas de succès et `401 INVALID_PASSWORD` si le mot de passe est incorrect. Les demandes de visite impliquant l'utilisateur, ses annonces, photos, favoris, recherches enregistrées, refresh tokens, profil et compte sont supprimés. Les fichiers locaux ou objet (S3/R2) sont effacés après validation de la transaction. La page publique `/account/delete` fournit un parcours Web de connexion et de suppression.
 - **Locataire (`TENANT`)** : favoris, recherches enregistrées (10 max, compteur de nouvelles annonces), demandes de visite sur les biens **en location** uniquement (l'acheteur `BUYER`, sur les biens en vente).
 - **Demandes de visite** : une seule demande en cours par bien et par personne. Propriétaire / ADMIN : `PENDING → ACCEPTED | DECLINED`, `ACCEPTED → COMPLETED | CANCELLED` ; demandeur : `PENDING | ACCEPTED → CANCELLED`. Le téléphone du propriétaire n'est communiqué qu'après acceptation. Quand un bien passe `SOLD` ou `RENTED`, ses demandes en cours sont annulées.
 - **Création d'annonce** : statut `PENDING` (publiée directement si l'auteur est ADMIN).

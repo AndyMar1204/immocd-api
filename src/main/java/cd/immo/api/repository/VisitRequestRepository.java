@@ -35,6 +35,14 @@ public interface VisitRequestRepository extends JpaRepository<VisitRequest, Long
                                 @Param("reason") String reason,
                                 @Param("now") LocalDateTime now);
 
+    @Modifying
+    @Query("delete from VisitRequest v where v.requester.id = :userId")
+    int deleteByRequesterId(@Param("userId") Long userId);
+
+    @Modifying
+    @Query("delete from VisitRequest v where v.property.id in :propertyIds")
+    int deleteByPropertyIdIn(@Param("propertyIds") Collection<Long> propertyIds);
+
     @Override
     @EntityGraph(attributePaths = {"property", "property.owner", "requester"})
     Page<VisitRequest> findAll(Specification<VisitRequest> spec, Pageable pageable);

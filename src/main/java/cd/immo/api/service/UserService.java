@@ -1,11 +1,18 @@
 package cd.immo.api.service;
 
 import cd.immo.api.dto.*;
+import cd.immo.api.entity.Property;
+import cd.immo.api.entity.PropertyPhoto;
 import cd.immo.api.entity.User;
 import cd.immo.api.enums.Role;
 import cd.immo.api.exception.*;
 import cd.immo.api.mapper.EntityMapper;
+import cd.immo.api.repository.FavoriteRepository;
+import cd.immo.api.repository.PropertyRepository;
+import cd.immo.api.repository.RefreshTokenRepository;
+import cd.immo.api.repository.SavedSearchRepository;
 import cd.immo.api.repository.UserRepository;
+import cd.immo.api.repository.VisitRequestRepository;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
@@ -35,6 +42,11 @@ public class UserService {
     private final ImageService imageService;
     private final StorageService storage;
     private final RefreshTokenService refreshTokenService;
+    private final PropertyRepository propertyRepository;
+    private final FavoriteRepository favoriteRepository;
+    private final VisitRequestRepository visitRequestRepository;
+    private final SavedSearchRepository savedSearchRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
 
     /** @param allowAdminRole true uniquement pour la création par un administrateur */
     @Transactional
@@ -94,6 +106,48 @@ public class UserService {
         user.revokeIssuedTokens();
         refreshTokenService.revokeAll(user);
         return user;
+    }
+
+    /** Supprime le compte et ses données ; les fichiers sont supprimés uniquement après le commit. */
+    @Transactional
+    public void deleteAccount(User principal, DeleteAccountRequest request) {
+        User user = findById(principal.getId());
+        if (!passwordEncoder.matches(request.currentPassword(), user.getPassword())) {
+            throw new UnauthorizedException("INVALID_PASSWORD", "Le mot de passe actuel est incorrect.");
+        }
+
+        List<Property> properties = propertyRepository.findByOwnerId(user.getId());
+        List<Long> propertyIds = properties.stream().map(Property::getId).toList();
+        List<String> fileKeys = new ArrayList<>();
+        storage.keyOf(user.getProfilePhotoUrl()).ifPresent(fileKeys::add);
+        for (Property property : properties) {
+            if (property.getPhotos() != null) {
+                for (PropertyPhoto photo : property.getPhotos()) {
+                    fileKeys.add(photo.getStorageKey());
+                    fileKeys.add(photo.getThumbnailKey());
+                }
+            }
+            if (property.getLegacyPhotoUrls() != null) {
+                property.getLegacyPhotoUrls().stream()
+                        .map(storage::keyOf)
+                        .flatMap(java.util.Optional::stream)
+                        .forEach(fileKeys::add);
+            }
+        }
+
+        // Supprimer d'abord les références qui bloqueraient la suppression des propriétés ou de l'utilisateur.
+        visitRequestRepository.deleteByRequesterId(user.getId());
+        favoriteRepository.deleteByUserId(user.getId());
+        if (!propertyIds.isEmpty()) {
+            visitRequestRepository.deleteByPropertyIdIn(propertyIds);
+            favoriteRepository.deleteByPropertyIdIn(propertyIds);
+        }
+        savedSearchRepository.deleteByUserId(user.getId());
+        refreshTokenRepository.deleteByUserId(user.getId());
+        propertyRepository.deleteAll(properties);
+        userRepository.delete(user);
+
+        TransactionalFiles.deleteAfterCommit(storage, fileKeys);
     }
 
     /** Photo de profil : redimensionnée à 512 px, en JPEG sans métadonnées. L'ancienne est supprimée après commit. */

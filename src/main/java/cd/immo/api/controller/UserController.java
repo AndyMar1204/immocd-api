@@ -73,6 +73,16 @@ public class UserController {
         return userService.deleteProfilePhoto(user);
     }
 
+    @DeleteMapping("/me")
+    @Operation(summary = "Supprimer mon compte",
+            description = "Supprime définitivement le compte et ses données associées. Le mot de passe actuel est requis. "
+                    + "Réponse 204 en cas de succès, 401 si le mot de passe est incorrect.")
+    public ResponseEntity<Void> deleteMe(@AuthenticationPrincipal User user,
+                                         @Valid @RequestBody DeleteAccountRequest request) {
+        userService.deleteAccount(user, request);
+        return ResponseEntity.noContent().build();
+    }
+
     // ------------------------------------------------------------ administration
 
     @GetMapping

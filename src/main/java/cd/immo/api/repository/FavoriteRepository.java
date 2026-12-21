@@ -21,6 +21,14 @@ public interface FavoriteRepository extends JpaRepository<Favorite, Long> {
     @Query("delete from Favorite f where f.user.id = :userId and f.property.id = :propertyId")
     int deleteByUserAndProperty(@Param("userId") Long userId, @Param("propertyId") Long propertyId);
 
+    @Modifying
+    @Query("delete from Favorite f where f.user.id = :userId")
+    int deleteByUserId(@Param("userId") Long userId);
+
+    @Modifying
+    @Query("delete from Favorite f where f.property.id in :propertyIds")
+    int deleteByPropertyIdIn(@Param("propertyIds") Collection<Long> propertyIds);
+
     /** Favoris dont l'annonce est encore visible du public, avec l'annonce et son propriétaire (pas de N+1). */
     @EntityGraph(attributePaths = {"property", "property.owner"})
     Page<Favorite> findByUserIdAndPropertyStatusIn(Long userId, Collection<PropertyStatus> statuses, Pageable pageable);
