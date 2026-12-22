@@ -15,6 +15,8 @@ import cd.immo.api.repository.RefreshTokenRepository;
 import cd.immo.api.repository.SavedSearchRepository;
 import cd.immo.api.repository.UserRepository;
 import cd.immo.api.repository.VisitRequestRepository;
+import cd.immo.api.security.GoogleIdentity;
+import cd.immo.api.security.GoogleTokenVerifier;
 import cd.immo.api.storage.ImageService;
 import cd.immo.api.storage.StorageService;
 import org.junit.jupiter.api.Test;
@@ -49,6 +51,7 @@ class UserServiceAccountDeletionTest {
     @Mock private RefreshTokenRepository refreshTokenRepository;
     @Mock private NotificationRepository notificationRepository;
     @Mock private DeviceTokenRepository deviceTokenRepository;
+    @Mock private GoogleTokenVerifier googleTokenVerifier;
 
     @InjectMocks private UserService userService;
 
@@ -65,7 +68,7 @@ class UserServiceAccountDeletionTest {
         when(propertyRepository.findByOwnerId(17L)).thenReturn(List.of(property));
         when(storage.keyOf("/files/profiles/avatar.jpg")).thenReturn(Optional.of("profiles/avatar.jpg"));
 
-        userService.deleteAccount(user, new DeleteAccountRequest("current"));
+        userService.deleteAccount(user, new DeleteAccountRequest("current", null));
 
         InOrder deletionOrder = inOrder(visitRequestRepository, favoriteRepository, savedSearchRepository,
                 refreshTokenRepository, propertyRepository, userRepository);
@@ -91,7 +94,7 @@ class UserServiceAccountDeletionTest {
         when(userRepository.findById(17L)).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("wrong", "encoded")).thenReturn(false);
 
-        assertThatThrownBy(() -> userService.deleteAccount(user, new DeleteAccountRequest("wrong")))
+        assertThatThrownBy(() -> userService.deleteAccount(user, new DeleteAccountRequest("wrong", null)))
                 .isInstanceOf(UnauthorizedException.class)
                 .hasMessage("Le mot de passe actuel est incorrect.");
 
@@ -101,15 +104,48 @@ class UserServiceAccountDeletionTest {
     }
 
     @Test
+    void googleAccountIsDeletedAfterGoogleConfirmation() {
+        User user = googleUser();
+        when(userRepository.findById(17L)).thenReturn(Optional.of(user));
+        when(googleTokenVerifier.verify("jeton")).thenReturn(identity("google-17"));
+
+        userService.deleteAccount(user, new DeleteAccountRequest(null, "jeton"));
+
+        verify(userRepository).delete(user);
+    }
+
+    @Test
+    void googleAccountIsKeptWithoutGoogleConfirmationOrWithAnotherGoogleAccount() {
+        User user = googleUser();
+        when(userRepository.findById(17L)).thenReturn(Optional.of(user));
+        when(googleTokenVerifier.verify("autre")).thenReturn(identity("google-99"));
+
+        assertThatThrownBy(() -> userService.deleteAccount(user, new DeleteAccountRequest("devine", null)))
+                .hasFieldOrPropertyWithValue("code", "GOOGLE_CONFIRMATION_REQUIRED");
+        assertThatThrownBy(() -> userService.deleteAccount(user, new DeleteAccountRequest(null, "autre")))
+                .hasFieldOrPropertyWithValue("code", "GOOGLE_ACCOUNT_MISMATCH");
+
+        verify(userRepository, never()).delete(any(User.class));
+    }
+
+    private static User googleUser() {
+        return User.builder().id(17L).password("inutilisable").passwordSet(false).googleId("google-17").build();
+    }
+
+    private static GoogleIdentity identity(String subject) {
+        return new GoogleIdentity(subject, "ruth@gmail.com", true, null, "Ruth", "Kasongo", null);
+    }
+
+    @Test
     void endpointReturnsNoContentAfterDeletionRequest() {
         User user = User.builder().id(17L).build();
         UserService service = mock(UserService.class);
         UserController controller = new UserController(service, mock(AuthService.class));
 
-        var response = controller.deleteMe(user, new DeleteAccountRequest("current"));
+        var response = controller.deleteMe(user, new DeleteAccountRequest("current", null));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
         assertThat(response.getBody()).isNull();
-        verify(service).deleteAccount(user, new DeleteAccountRequest("current"));
+        verify(service).deleteAccount(user, new DeleteAccountRequest("current", null));
     }
 }

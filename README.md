@@ -28,6 +28,7 @@ Tests : `mvn test`
 | `RATE_LIMIT_MAX_ATTEMPTS` `RATE_LIMIT_WINDOW_SECONDS` | Échecs de connexion tolérés par e-mail et par fenêtre (la limite par IP sur `/api/auth/**` vaut 5 fois cette valeur) | 10 / 60 |
 | `CORS_ALLOWED_ORIGINS` | Origines autorisées, séparées par des virgules (ajouter `http://localhost:8100` pour `ionic serve`) | http://localhost:3000, capacitor://localhost, http://localhost |
 | `ADMIN_EMAIL` `ADMIN_PASSWORD` | Admin créé au 1er démarrage (ignoré si `ADMIN_PASSWORD` vide ; aucune valeur par défaut) | admin@immo.cd / — |
+| `GOOGLE_CLIENT_IDS` | ID client OAuth « Application Web » de Google, le même que `googleClientId` dans l'application. Vide = connexion avec Google désactivée | — |
 | `UPLOAD_DIR` | Dossier des fichiers téléversés (photos d'annonces et de profil) | uploads |
 | `DDL_AUTO` | `update` (dev) ou `validate` (prod avec Flyway) | update |
 

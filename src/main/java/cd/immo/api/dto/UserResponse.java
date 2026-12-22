@@ -13,10 +13,14 @@ public record UserResponse(
         String email,
         String phone,
         Role role,
-        @Schema(description = "URL relative de la photo de profil", example = "/files/profiles/user-1-abc.jpg")
+        @Schema(description = "URL de la photo de profil (relative, ou absolue pour une photo Google)", example = "/files/profiles/user-1-abc.jpg")
         String profilePhotoUrl,
         @Schema(description = "Compte actif ou désactivé")
         boolean enabled,
+        @Schema(description = "false : compte Google sans mot de passe")
+        boolean hasPassword,
+        @Schema(description = "false : afficher l'écran « Compléter mon profil »")
+        boolean profileCompleted,
         LocalDateTime createdAt
 ) {
 }

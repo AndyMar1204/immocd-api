@@ -21,7 +21,9 @@ import java.util.List;
  * directement comme principal Spring Security.
  */
 @Entity
-@Table(name = "users", uniqueConstraints = @UniqueConstraint(name = "uk_users_email", columnNames = "email"))
+@Table(name = "users", uniqueConstraints = {
+        @UniqueConstraint(name = "uk_users_email", columnNames = "email"),
+        @UniqueConstraint(name = "uk_users_google_id", columnNames = "google_id")})
 @EntityListeners(AuditingEntityListener.class)
 @Getter
 @Setter
@@ -49,13 +51,27 @@ public class User implements UserDetails {
     @Column(nullable = false)
     private String password;
 
+    /** false : compte Google sans mot de passe ; la colonne « password » contient alors une valeur inutilisable. */
+    @Builder.Default
+    @Column(name = "password_set", nullable = false, columnDefinition = "bit not null default 1")
+    private boolean passwordSet = true;
+
+    /** Identifiant Google (« sub »), null si le compte n'est pas relié à Google. */
+    @Column(name = "google_id")
+    private String googleId;
+
+    /** false : première connexion avec Google, type de compte et téléphone encore à demander. */
+    @Builder.Default
+    @Column(name = "profile_completed", nullable = false, columnDefinition = "bit not null default 1")
+    private boolean profileCompleted = true;
+
     /** Stocké en VARCHAR (et non en ENUM MySQL) pour pouvoir ajouter un rôle sans migration de colonne. */
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(nullable = false, length = 30)
     private Role role;
 
-    /** URL relative de la photo de profil (ex. /files/profiles/user-1-xxx.jpg). */
+    /** URL de la photo de profil : relative (/files/profiles/user-1-xxx.jpg), ou absolue pour une photo Google. */
     @Column(name = "profile_photo_url", length = 500)
     private String profilePhotoUrl;
 

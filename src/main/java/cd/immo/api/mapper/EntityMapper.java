@@ -23,7 +23,8 @@ public class EntityMapper {
 
     public UserResponse toUserResponse(User u) {
         return new UserResponse(u.getId(), u.getFirstName(), u.getLastName(), u.getEmail(), u.getPhone(),
-                u.getRole(), u.getProfilePhotoUrl(), u.isEnabled(), u.getCreatedAt());
+                u.getRole(), u.getProfilePhotoUrl(), u.isEnabled(), u.isPasswordSet(), u.isProfileCompleted(),
+                u.getCreatedAt());
     }
 
     public PropertyResponse toPropertyResponse(Property p) {

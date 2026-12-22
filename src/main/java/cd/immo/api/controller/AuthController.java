@@ -1,6 +1,7 @@
 package cd.immo.api.controller;
 
 import cd.immo.api.dto.AuthResponse;
+import cd.immo.api.dto.GoogleLoginRequest;
 import cd.immo.api.dto.LoginRequest;
 import cd.immo.api.dto.RefreshTokenRequest;
 import cd.immo.api.dto.RegisterRequest;
@@ -36,6 +37,14 @@ public class AuthController {
                     + "Après plusieurs échecs sur un même e-mail, la connexion est temporairement bloquée (429).")
     public AuthResponse login(@Valid @RequestBody LoginRequest request) {
         return authService.login(request);
+    }
+
+    @PostMapping("/google")
+    @Operation(summary = "Se connecter avec Google",
+            description = "Vérifie l'ID Token Google puis retourne les jetons Immo CD. Le compte est créé à la première "
+                    + "connexion : si user.profileCompleted vaut false, appeler ensuite PUT /api/users/me/complete-profile.")
+    public AuthResponse google(@Valid @RequestBody GoogleLoginRequest request) {
+        return authService.loginWithGoogle(request);
     }
 
     @PostMapping("/refresh")

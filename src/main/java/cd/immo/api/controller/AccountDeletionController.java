@@ -1,11 +1,14 @@
 package cd.immo.api.controller;
 
+import cd.immo.api.security.GoogleTokenVerifier;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Page publique qui permet de s'authentifier puis de demander la suppression du compte. */
 @RestController
+@RequiredArgsConstructor
 public class AccountDeletionController {
 
     private static final String PAGE = """
@@ -33,6 +36,8 @@ public class AccountDeletionController {
                 .confirm input { margin-top: 5px; }
                 button { min-height: 46px; border: 0; border-radius: 9px; padding: 12px 16px; background: #b42318; color: white; font: inherit; font-weight: 700; cursor: pointer; }
                 button:disabled { opacity: .6; cursor: wait; }
+                #google { display: grid; justify-items: center; gap: 12px; margin-top: 18px; }
+                #google[hidden] { display: none; }
                 #message { min-height: 1.5em; margin-bottom: 0; }
                 #message.error { color: #b42318; } #message.success { color: #137547; }
                 .small { font-size: .9rem; }
@@ -42,7 +47,7 @@ public class AccountDeletionController {
             <main>
               <div class="brand">Immo CD</div>
               <h1>Suppression du compte</h1>
-              <p>Vous pouvez demander la suppression définitive de votre compte Immo CD depuis cette page. Connectez-vous avec l’adresse e-mail et le mot de passe actuels du compte à supprimer.</p>
+              <p>Vous pouvez demander la suppression définitive de votre compte Immo CD depuis cette page. Connectez-vous avec l’adresse e-mail et le mot de passe du compte à supprimer, ou avec Google si vous utilisez « Continuer avec Google ».</p>
               <section class="notice" aria-label="Données supprimées">
                 <strong>Ce qui sera supprimé</strong>
                 <ul>
@@ -62,6 +67,10 @@ public class AccountDeletionController {
                 <label class="confirm"><input name="confirm" type="checkbox" required> Je comprends que la suppression est définitive.</label>
                 <button id="submit" type="submit">Me connecter et supprimer mon compte</button>
               </form>
+              <div id="google" hidden>
+                <span class="small">Compte créé avec Google ? Cochez la case ci-dessus, puis :</span>
+                <div id="google-button"></div>
+              </div>
               <p id="message" role="status" aria-live="polite"></p>
               <p class="small">En cas de difficulté, contactez le support Immo CD.</p>
             </main>
@@ -69,6 +78,60 @@ public class AccountDeletionController {
               const form = document.getElementById('delete-form');
               const button = document.getElementById('submit');
               const message = document.getElementById('message');
+              const googleClientId = '__GOOGLE_CLIENT_ID__';
+
+              // Supprime le compte connecté ; « confirmation » : mot de passe actuel ou jeton Google.
+              async function deleteAccount(login, confirmation) {
+                const tokens = await login.json();
+                message.textContent = 'Suppression du compte en cours…';
+                const deletion = await fetch('/api/users/me', {
+                  method: 'DELETE',
+                  headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${tokens.accessToken}` },
+                  body: JSON.stringify(confirmation)
+                });
+                if (deletion.status === 401) throw new Error('Authentification refusée. Vérifiez vos identifiants et réessayez.');
+                if (deletion.status !== 204) throw new Error('La suppression n’a pas abouti. Réessayez plus tard ou contactez le support.');
+                form.reset();
+                message.className = 'success';
+                message.textContent = 'Votre compte et les données associées ont été supprimés.';
+              }
+
+              async function deleteWithGoogle(response) {
+                message.className = '';
+                if (!form.elements.confirm.checked) {
+                  message.className = 'error';
+                  message.textContent = 'Cochez d’abord la case de confirmation.';
+                  return;
+                }
+                message.textContent = 'Connexion en cours…';
+                try {
+                  const login = await fetch('/api/auth/google', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ idToken: response.credential, createAccount: false })
+                  });
+                  if (!login.ok) {
+                    const problem = await login.json().catch(() => null);
+                    throw new Error(problem?.message || 'Connexion avec Google impossible. Réessayez.');
+                  }
+                  await deleteAccount(login, { googleIdToken: response.credential });
+                } catch (error) {
+                  message.className = 'error';
+                  message.textContent = error.message || 'Une erreur est survenue.';
+                }
+              }
+
+              if (googleClientId) {
+                const script = document.createElement('script');
+                script.src = 'https://accounts.google.com/gsi/client';
+                script.onload = () => {
+                  google.accounts.id.initialize({ client_id: googleClientId, callback: deleteWithGoogle });
+                  google.accounts.id.renderButton(document.getElementById('google-button'),
+                    { theme: 'outline', size: 'large', text: 'continue_with', locale: 'fr' });
+                  document.getElementById('google').hidden = false;
+                };
+                document.head.append(script);
+              }
+
               form.addEventListener('submit', async (event) => {
                 event.preventDefault();
                 if (!form.reportValidity()) return;
@@ -83,21 +146,7 @@ public class AccountDeletionController {
                     body: JSON.stringify({ email, password })
                   });
                   if (!login.ok) throw new Error('Connexion impossible. Vérifiez vos identifiants puis réessayez.');
-                  const tokens = await login.json();
-                  message.textContent = 'Suppression du compte en cours…';
-                  const deletion = await fetch('/api/users/me', {
-                    method: 'DELETE',
-                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${tokens.accessToken}` },
-                    body: JSON.stringify({ currentPassword: password })
-                  });
-                  if (deletion.status === 204) {
-                    form.reset();
-                    message.className = 'success';
-                    message.textContent = 'Votre compte et les données associées ont été supprimés.';
-                    return;
-                  }
-                  if (deletion.status === 401) throw new Error('Authentification refusée. Vérifiez votre mot de passe et réessayez.');
-                  throw new Error('La suppression n’a pas abouti. Réessayez plus tard ou contactez le support.');
+                  await deleteAccount(login, { currentPassword: password });
                 } catch (error) {
                   message.className = 'error';
                   message.textContent = error.message || 'Une erreur est survenue.';
@@ -111,8 +160,12 @@ public class AccountDeletionController {
             </html>
             """;
 
+    private final GoogleTokenVerifier googleTokenVerifier;
+
     @GetMapping(value = "/account/delete", produces = MediaType.TEXT_HTML_VALUE)
     public String deleteAccountPage() {
-        return PAGE;
+        String clientId = googleTokenVerifier.webClientId();
+        // Seuls les caractères d'un ID client Google sont conservés : la valeur est insérée dans un script.
+        return PAGE.replace("__GOOGLE_CLIENT_ID__", clientId == null ? "" : clientId.replaceAll("[^A-Za-z0-9._-]", ""));
     }
 }

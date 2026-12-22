@@ -1,17 +1,22 @@
 package cd.immo.api.service;
 
 import cd.immo.api.dto.AuthResponse;
+import cd.immo.api.dto.GoogleLoginRequest;
 import cd.immo.api.dto.LoginRequest;
 import cd.immo.api.dto.RegisterRequest;
 import cd.immo.api.entity.User;
 import cd.immo.api.exception.ApiException;
+import cd.immo.api.exception.AccountNotFoundException;
 import cd.immo.api.exception.TooManyRequestsException;
 import cd.immo.api.mapper.EntityMapper;
+import cd.immo.api.security.GoogleIdentity;
+import cd.immo.api.security.GoogleTokenVerifier;
 import cd.immo.api.security.JwtService;
 import cd.immo.api.security.RateLimiter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
@@ -31,6 +36,8 @@ public class AuthService {
     private final RefreshTokenService refreshTokenService;
     private final RateLimiter rateLimiter;
     private final EntityMapper mapper;
+    private final GoogleTokenVerifier googleTokenVerifier;
+    private final GoogleAccountService googleAccountService;
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
@@ -59,6 +66,22 @@ public class AuthService {
             rateLimiter.tryAcquire(failureKey);
             throw e;
         }
+    }
+
+    /** Connexion avec Google : le compte est créé à la première connexion. Le jeton Google n'est pas conservé. */
+    @Transactional
+    public AuthResponse loginWithGoogle(GoogleLoginRequest request) {
+        GoogleIdentity identity = googleTokenVerifier.verify(request.idToken());
+        User user = googleAccountService.findOrLink(identity).orElseGet(() -> {
+            if (!request.createAccountOrDefault()) {
+                throw new AccountNotFoundException();
+            }
+            return googleAccountService.create(identity);
+        });
+        if (!user.isEnabled()) {
+            throw new DisabledException("Compte désactivé");
+        }
+        return issueTokens(user);
     }
 
     /** Échange un refresh token contre une nouvelle paire de jetons (rotation). */

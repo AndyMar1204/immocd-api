@@ -73,6 +73,10 @@ app:
     # Clé du compte de service Firebase : contenu JSON, JSON encodé en Base64, ou chemin vers le fichier.
     # Vide = notifications push désactivées (les notifications restent visibles dans l'application).
     credentials: ${FIREBASE_CREDENTIALS:}
+  google:
+    # ID client OAuth de type « Application Web » (Google Cloud Console), séparés par des virgules.
+    # Le premier sert aussi à la page /account/delete. Vide = connexion avec Google désactivée.
+    client-ids: ${GOOGLE_CLIENT_IDS:}
   storage:
     type: ${STORAGE_TYPE:local}          # local (développement) ou s3 (production)
     s3:

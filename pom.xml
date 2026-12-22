@@ -85,7 +85,8 @@
                 </exclusion>
             </exclusions>
         </dependency>
-        <!--  Notifications push (Firebase Cloud Messaging)  -->
+        <!--  Notifications push (Firebase Cloud Messaging). Apporte aussi google-api-client, qui vérifie les ID Tokens
+              de la connexion avec Google (GoogleTokenVerifier)  -->
         <dependency>
             <groupId>com.google.firebase</groupId>
             <artifactId>firebase-admin</artifactId>

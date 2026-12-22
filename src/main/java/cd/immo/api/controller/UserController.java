@@ -50,6 +50,14 @@ public class UserController {
         return userService.updateProfile(user, request);
     }
 
+    @PutMapping("/me/complete-profile")
+    @Operation(summary = "Compléter mon profil",
+            description = "Une seule fois, après une première connexion avec Google : type de compte, nom et téléphone.")
+    public UserResponse completeProfile(@AuthenticationPrincipal User user,
+                                        @Valid @RequestBody CompleteProfileRequest request) {
+        return userService.completeProfile(user, request);
+    }
+
     @PutMapping("/me/password")
     @Operation(summary = "Changer mon mot de passe",
             description = "Ferme toutes les sessions ouvertes (sur tous les appareils) et retourne de nouveaux jetons "
@@ -75,8 +83,9 @@ public class UserController {
 
     @DeleteMapping("/me")
     @Operation(summary = "Supprimer mon compte",
-            description = "Supprime définitivement le compte et ses données associées. Le mot de passe actuel est requis. "
-                    + "Réponse 204 en cas de succès, 401 si le mot de passe est incorrect.")
+            description = "Supprime définitivement le compte et ses données associées. Le mot de passe actuel est requis, "
+                    + "ou un ID Token Google pour un compte sans mot de passe. "
+                    + "Réponse 204 en cas de succès, 401 si la confirmation est incorrecte.")
     public ResponseEntity<Void> deleteMe(@AuthenticationPrincipal User user,
                                          @Valid @RequestBody DeleteAccountRequest request) {
         userService.deleteAccount(user, request);
