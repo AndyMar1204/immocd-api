@@ -16,7 +16,8 @@ import java.util.List;
  * <p>
  * Hibernate 6 crée les colonnes d'énumération en type ENUM MySQL ; ajouter une valeur (rôle TENANT) y
  * provoquerait une erreur « Data truncated ». Ce composant convertit la colonne users.role en VARCHAR(30)
- * si nécessaire. Idempotent : ne fait rien si la colonne est déjà en VARCHAR ou si la base n'est pas MySQL.
+ * si nécessaire. Il renseigne aussi updated_at pour les photos antérieures à cette colonne.
+ * Idempotent : ne fait rien si la base est déjà à jour ou si ce n'est pas MySQL.
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
@@ -38,6 +39,14 @@ public class LegacySchemaUpgrader implements ApplicationRunner {
             }
         } catch (RuntimeException e) {
             log.warn("Vérification du schéma ignorée : {}", e.getMessage());
+        }
+        try {
+            int filled = jdbc.update("update property_photos set updated_at = created_at where updated_at is null");
+            if (filled > 0) {
+                log.info("property_photos.updated_at initialisé pour {} photo(s) existante(s).", filled);
+            }
+        } catch (RuntimeException e) {
+            log.warn("Initialisation de property_photos.updated_at ignorée : {}", e.getMessage());
         }
     }
 }

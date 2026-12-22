@@ -67,6 +67,12 @@ cd.immo.api
 | GET | `/api/me/visit-requests` | TENANT, BUYER |
 | GET | `/api/me/received-visit-requests` | ADMIN, AGENCY_OWNER, AGENT, PROPERTY_OWNER |
 | GET · PATCH `/{id}/status` | `/api/visit-requests/{id}` | Demandeur, propriétaire de l'annonce ou ADMIN |
+| POST | `/api/demands` · GET `/api/me/demands` · POST `/api/demands/{id}/extend` | TENANT, BUYER |
+| GET | `/api/demands` · POST `/api/demands/{id}/proposals` | ADMIN, AGENCY_OWNER, AGENT, PROPERTY_OWNER |
+| GET | `/api/demands/moderation` | ADMIN |
+| GET · PATCH `/{id}/status` | `/api/demands/{id}` | Demandeur, ADMIN (annonceurs : lecture d'une demande ouverte) |
+| GET | `/api/me/proposals` · `/api/proposals/{id}` · GET / POST `/api/proposals/{id}/messages` | Demandeur et annonceur concernés |
+| PATCH | `/api/proposals/{id}/status` | Demandeur |
 | POST / DELETE | `/api/users/me/photo` | Connecté (JPEG/PNG/WebP, 2 Mo max) |
 | GET / POST | `/api/users` · GET `/api/users/{id}` · PATCH `/{id}/role` · PATCH `/{id}/enabled` | ADMIN |
 
@@ -77,6 +83,8 @@ cd.immo.api
 - **Suppression de compte** : `DELETE /api/users/me` exige le JWT et le mot de passe actuel ; répond `204` en cas de succès et `401 INVALID_PASSWORD` si le mot de passe est incorrect. Les demandes de visite impliquant l'utilisateur, ses annonces, photos, favoris, recherches enregistrées, refresh tokens, profil et compte sont supprimés. Les fichiers locaux ou objet (S3/R2) sont effacés après validation de la transaction. La page publique `/account/delete` fournit un parcours Web de connexion et de suppression.
 - **Locataire (`TENANT`)** : favoris, recherches enregistrées (10 max, compteur de nouvelles annonces), demandes de visite sur les biens **en location** uniquement (l'acheteur `BUYER`, sur les biens en vente).
 - **Demandes de visite** : une seule demande en cours par bien et par personne. Propriétaire / ADMIN : `PENDING → ACCEPTED | DECLINED`, `ACCEPTED → COMPLETED | CANCELLED` ; demandeur : `PENDING | ACCEPTED → CANCELLED`. Le téléphone du propriétaire n'est communiqué qu'après acceptation. Quand un bien passe `SOLD` ou `RENTED`, ses demandes en cours sont annulées.
+- **Demandes de biens** : `PENDING → ACTIVE | REJECTED` (ADMIN), `PENDING | ACTIVE → CLOSED` (demandeur), `ACTIVE → EXPIRED` à la fin du délai (7 jours, 1 mois ou 3 mois après la validation). Rappel 2 jours (urgent) ou 5 jours avant la fin ; prolongation possible, même après la fin. 5 demandes en cours maximum par personne. Les annonceurs ayant une annonce dans la ville sont notifiés ; tous peuvent voir la demande.
+- **Propositions et discussions** : 3 annonces maximum par annonceur et par demande. Après son premier message, l'annonceur attend une réponse. Les numéros ne sont partagés qu'après `ACCEPTED` ; `DECLINED` les masque et ferme la discussion. Un ADMIN ne lit pas les discussions.
 - **Création d'annonce** : statut `PENDING` (publiée directement si l'auteur est ADMIN).
 - **Transitions de statut** :
   `PENDING → PUBLISHED | REJECTED` (ADMIN, motif obligatoire pour un rejet) ·
