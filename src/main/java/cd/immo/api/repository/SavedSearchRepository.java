@@ -1,6 +1,7 @@
 package cd.immo.api.repository;
 
 import cd.immo.api.entity.SavedSearch;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -20,4 +21,9 @@ public interface SavedSearchRepository extends JpaRepository<SavedSearch, Long> 
     Optional<SavedSearch> findByIdAndUserId(Long id, Long userId);
 
     long countByUserId(Long userId);
+
+    /** Toutes les recherches enregistrées, avec leur utilisateur (alertes de nouvelles annonces). */
+    @EntityGraph(attributePaths = {"user"})
+    @Query("select s from SavedSearch s where s.user.enabled = true")
+    List<SavedSearch> findAllActiveWithUser();
 }

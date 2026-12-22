@@ -49,5 +49,5 @@ public record AppProperties(@Valid @NotNull Jwt jwt, Cors cors, Upload upload, A
         return rateLimit != null ? rateLimit : new RateLimit(10, 60);
     }
 
-    public record AppVersion(String v){}
+    public record AppVersion(String version){}
 }

@@ -7,7 +7,9 @@ import cd.immo.api.entity.User;
 import cd.immo.api.enums.Role;
 import cd.immo.api.exception.*;
 import cd.immo.api.mapper.EntityMapper;
+import cd.immo.api.repository.DeviceTokenRepository;
 import cd.immo.api.repository.FavoriteRepository;
+import cd.immo.api.repository.NotificationRepository;
 import cd.immo.api.repository.PropertyRepository;
 import cd.immo.api.repository.RefreshTokenRepository;
 import cd.immo.api.repository.SavedSearchRepository;
@@ -47,6 +49,8 @@ public class UserService {
     private final VisitRequestRepository visitRequestRepository;
     private final SavedSearchRepository savedSearchRepository;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final NotificationRepository notificationRepository;
+    private final DeviceTokenRepository deviceTokenRepository;
 
     /** @param allowAdminRole true uniquement pour la création par un administrateur */
     @Transactional
@@ -144,6 +148,8 @@ public class UserService {
         }
         savedSearchRepository.deleteByUserId(user.getId());
         refreshTokenRepository.deleteByUserId(user.getId());
+        notificationRepository.deleteByRecipientId(user.getId());
+        deviceTokenRepository.deleteByUserId(user.getId());
         propertyRepository.deleteAll(properties);
         userRepository.delete(user);
 

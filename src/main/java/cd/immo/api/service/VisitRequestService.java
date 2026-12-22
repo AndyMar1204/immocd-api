@@ -35,6 +35,7 @@ public class VisitRequestService {
     private final PropertyRepository propertyRepository;
     private final UserRepository userRepository;
     private final EntityMapper mapper;
+    private final NotificationService notificationService;
 
     // ------------------------------------------------------------------ création
 
@@ -69,6 +70,7 @@ public class VisitRequestService {
                 .preferredAt(req.preferredAt())
                 .message(trimToNull(req.message()))
                 .build());
+        notificationService.visitRequested(visit);
         return toResponse(visit, user);
     }
 
@@ -118,6 +120,7 @@ public class VisitRequestService {
             visit.setOwnerMessage(trimToNull(req.message()));
         }
         visit.setStatus(target);
+        notificationService.visitStatusChanged(visit, user);
         return toResponse(visit, user);
     }
 

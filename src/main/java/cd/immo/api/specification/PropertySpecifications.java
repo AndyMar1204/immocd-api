@@ -28,6 +28,10 @@ public final class PropertySpecifications {
         return (root, query, cb) -> since == null ? null : cb.greaterThan(root.get("publishedAt"), since);
     }
 
+    public static Specification<Property> hasId(Long id) {
+        return (root, query, cb) -> cb.equal(root.get("id"), id);
+    }
+
     public static Specification<Property> ownedBy(Long ownerId) {
         return (root, query, cb) -> cb.equal(root.get("owner").get("id"), ownerId);
     }

@@ -15,6 +15,8 @@ spring:
       minimum-idle: 2
       idle-timeout: 30000
       max-lifetime: 1800000
+      connection-timeout: 10000
+
     driver-class-name: com.mysql.cj.jdbc.Driver
   jpa:
     open-in-view: false
@@ -66,7 +68,11 @@ app:
     first-name: Admin
     last-name: Immo CD
   version:
-    v: ${APP_VERSION:0.0.1}
+    version: ${APP_VERSION:2}
+  firebase:
+    # Clé du compte de service Firebase : contenu JSON, JSON encodé en Base64, ou chemin vers le fichier.
+    # Vide = notifications push désactivées (les notifications restent visibles dans l'application).
+    credentials: ${FIREBASE_CREDENTIALS:}
   storage:
     type: ${STORAGE_TYPE:local}          # local (développement) ou s3 (production)
     s3:

@@ -14,6 +14,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 public interface VisitRequestRepository extends JpaRepository<VisitRequest, Long>, JpaSpecificationExecutor<VisitRequest> {
@@ -23,6 +24,10 @@ public interface VisitRequestRepository extends JpaRepository<VisitRequest, Long
 
     @EntityGraph(attributePaths = {"property", "property.owner", "requester"})
     Optional<VisitRequest> findWithDetailsById(Long id);
+
+    /** Demandes en cours d'un bien (pour prévenir les demandeurs avant une annulation groupée). */
+    @EntityGraph(attributePaths = {"requester"})
+    List<VisitRequest> findByPropertyIdAndStatusIn(Long propertyId, Collection<VisitRequestStatus> statuses);
 
     /** Annule les demandes en cours d'un bien qui n'est plus disponible (vendu ou loué). */
     @Modifying

@@ -12,6 +12,9 @@ import cd.immo.api.repository.PropertyRepository;
 import cd.immo.api.repository.UserRepository;
 import cd.immo.api.repository.VisitRequestRepository;
 import cd.immo.api.enums.VisitRequestStatus;
+import cd.immo.api.entity.VisitRequest;
+import cd.immo.api.event.PropertyPublishedEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import cd.immo.api.specification.PropertySpecifications;
 import cd.immo.api.storage.StorageService;
 import cd.immo.api.storage.TransactionalFiles;
@@ -49,6 +52,8 @@ public class PropertyService {
     private final EntityMapper mapper;
     private final StorageService storage;
     private final VisitRequestRepository visitRequestRepository;
+    private final NotificationService notificationService;
+    private final ApplicationEventPublisher events;
 
     // ------------------------------------------------------------------ lecture
 
@@ -94,7 +99,13 @@ public class PropertyService {
         if (property.getStatus() == PUBLISHED) {
             property.setPublishedAt(LocalDateTime.now());
         }
-        return mapper.toPropertyResponse(propertyRepository.save(property));
+        Property saved = propertyRepository.save(property);
+        if (saved.getStatus() == PENDING) {
+            notificationService.propertyPendingReview(saved);
+        } else {
+            events.publishEvent(new PropertyPublishedEvent(saved.getId()));
+        }
+        return mapper.toPropertyResponse(saved);
     }
 
     @Transactional
@@ -109,6 +120,7 @@ public class PropertyService {
         if (property.getStatus() == REJECTED && user.getRole() != Role.ADMIN) {
             property.setStatus(PENDING);
             property.setRejectionReason(null);
+            notificationService.propertyPendingReview(property);
         }
         return mapper.toPropertyResponse(property);
     }
@@ -160,9 +172,19 @@ public class PropertyService {
         property.setStatus(target);
         property.setRejectionReason(target == REJECTED ? request.reason().trim() : null);
         if (target == SOLD || target == RENTED) {
-            visitRequestRepository.cancelActiveForProperty(property.getId(),
-                    EnumSet.of(VisitRequestStatus.PENDING, VisitRequestStatus.ACCEPTED),
+            EnumSet<VisitRequestStatus> active = EnumSet.of(VisitRequestStatus.PENDING, VisitRequestStatus.ACCEPTED);
+            List<VisitRequest> cancelled = visitRequestRepository.findByPropertyIdAndStatusIn(property.getId(), active);
+            visitRequestRepository.cancelActiveForProperty(property.getId(), active,
                     target == SOLD ? "Le bien a été vendu." : "Le bien a été loué.", LocalDateTime.now());
+            notificationService.visitsCancelledByAvailability(property, cancelled);
+        }
+        if (current == PENDING && target == PUBLISHED) {
+            notificationService.propertyPublished(property, user);
+            events.publishEvent(new PropertyPublishedEvent(property.getId()));
+        } else if (target == REJECTED) {
+            notificationService.propertyRejected(property, user);
+        } else if (current == REJECTED && target == PENDING) {
+            notificationService.propertyPendingReview(property);
         }
         return mapper.toPropertyResponse(property);
     }

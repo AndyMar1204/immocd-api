@@ -19,6 +19,7 @@
         <twelvemonkeys.version>3.12.0</twelvemonkeys.version>
         <!-- Cloudflare -->
         <aws-sdk.version>2.31.0</aws-sdk.version>
+        <firebase-admin.version>9.12.0</firebase-admin.version>
     </properties>
     <dependencies>
 
@@ -83,6 +84,12 @@
                     <artifactId>netty-nio-client</artifactId>
                 </exclusion>
             </exclusions>
+        </dependency>
+        <!--  Notifications push (Firebase Cloud Messaging)  -->
+        <dependency>
+            <groupId>com.google.firebase</groupId>
+            <artifactId>firebase-admin</artifactId>
+            <version>${firebase-admin.version}</version>
         </dependency>
         <!--  Swagger / OpenAPI  -->
         <dependency>
