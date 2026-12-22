@@ -1,0 +1,118 @@
+package cd.immo.api.controller;
+
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/** Page publique qui permet de s'authentifier puis de demander la suppression du compte. */
+@RestController
+public class AccountDeletionController {
+
+    private static final String PAGE = """
+            <!doctype html>
+            <html lang="fr">
+            <head>
+              <meta charset="utf-8">
+              <meta name="viewport" content="width=device-width, initial-scale=1">
+              <meta name="description" content="Informations et demande de suppression de compte Immo CD.">
+              <title>Supprimer mon compte — Immo CD</title>
+              <style>
+                :root { color-scheme: light; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #172033; background: #f3f6fb; }
+                * { box-sizing: border-box; }
+                body { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 28px 16px; }
+                main { width: min(100%, 560px); padding: clamp(24px, 5vw, 42px); background: white; border: 1px solid #e3e9f2; border-radius: 20px; box-shadow: 0 18px 55px #20345416; }
+                .brand { color: #2563eb; font-size: .85rem; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+                h1 { margin: 12px 0; font-size: clamp(1.7rem, 5vw, 2.2rem); line-height: 1.15; }
+                p, li { color: #526078; line-height: 1.65; }
+                .notice { margin: 22px 0; padding: 16px; border-radius: 12px; background: #f1f5ff; }
+                form { display: grid; gap: 14px; margin-top: 24px; }
+                label { display: grid; gap: 7px; color: #26344d; font-weight: 650; }
+                input[type=email], input[type=password] { width: 100%; padding: 12px 13px; border: 1px solid #ccd5e3; border-radius: 9px; font: inherit; }
+                input:focus { outline: 3px solid #2563eb30; border-color: #2563eb; }
+                .confirm { display: flex; align-items: flex-start; gap: 10px; font-weight: 450; }
+                .confirm input { margin-top: 5px; }
+                button { min-height: 46px; border: 0; border-radius: 9px; padding: 12px 16px; background: #b42318; color: white; font: inherit; font-weight: 700; cursor: pointer; }
+                button:disabled { opacity: .6; cursor: wait; }
+                #message { min-height: 1.5em; margin-bottom: 0; }
+                #message.error { color: #b42318; } #message.success { color: #137547; }
+                .small { font-size: .9rem; }
+              </style>
+            </head>
+            <body>
+            <main>
+              <div class="brand">Immo CD</div>
+              <h1>Suppression du compte</h1>
+              <p>Vous pouvez demander la suppression définitive de votre compte Immo CD depuis cette page. Connectez-vous avec l’adresse e-mail et le mot de passe actuels du compte à supprimer.</p>
+              <section class="notice" aria-label="Données supprimées">
+                <strong>Ce qui sera supprimé</strong>
+                <ul>
+                  <li>votre profil, votre photo et vos sessions ;</li>
+                  <li>vos annonces et leurs photos ;</li>
+                  <li>vos favoris, recherches enregistrées et demandes de visite associées.</li>
+                </ul>
+                <p class="small">Cette action est irréversible. Les données liées au compte seront supprimées de nos systèmes, sous réserve des obligations légales de conservation applicables.</p>
+              </section>
+              <form id="delete-form">
+                <label>Adresse e-mail
+                  <input name="email" type="email" autocomplete="username" required>
+                </label>
+                <label>Mot de passe actuel
+                  <input name="password" type="password" autocomplete="current-password" required>
+                </label>
+                <label class="confirm"><input name="confirm" type="checkbox" required> Je comprends que la suppression est définitive.</label>
+                <button id="submit" type="submit">Me connecter et supprimer mon compte</button>
+              </form>
+              <p id="message" role="status" aria-live="polite"></p>
+              <p class="small">En cas de difficulté, contactez le support Immo CD.</p>
+            </main>
+            <script>
+              const form = document.getElementById('delete-form');
+              const button = document.getElementById('submit');
+              const message = document.getElementById('message');
+              form.addEventListener('submit', async (event) => {
+                event.preventDefault();
+                if (!form.reportValidity()) return;
+                button.disabled = true;
+                message.className = '';
+                message.textContent = 'Connexion en cours…';
+                const email = form.elements.email.value;
+                const password = form.elements.password.value;
+                try {
+                  const login = await fetch('/api/auth/login', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                  });
+                  if (!login.ok) throw new Error('Connexion impossible. Vérifiez vos identifiants puis réessayez.');
+                  const tokens = await login.json();
+                  message.textContent = 'Suppression du compte en cours…';
+                  const deletion = await fetch('/api/users/me', {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${tokens.accessToken}` },
+                    body: JSON.stringify({ currentPassword: password })
+                  });
+                  if (deletion.status === 204) {
+                    form.reset();
+                    message.className = 'success';
+                    message.textContent = 'Votre compte et les données associées ont été supprimés.';
+                    return;
+                  }
+                  if (deletion.status === 401) throw new Error('Authentification refusée. Vérifiez votre mot de passe et réessayez.');
+                  throw new Error('La suppression n’a pas abouti. Réessayez plus tard ou contactez le support.');
+                } catch (error) {
+                  message.className = 'error';
+                  message.textContent = error.message || 'Une erreur est survenue.';
+                } finally {
+                  form.elements.password.value = '';
+                  button.disabled = false;
+                }
+              });
+            </script>
+            </body>
+            </html>
+            """;
+
+    @GetMapping(value = "/account/delete", produces = MediaType.TEXT_HTML_VALUE)
+    public String deleteAccountPage() {
+        return PAGE;
+    }
+}
